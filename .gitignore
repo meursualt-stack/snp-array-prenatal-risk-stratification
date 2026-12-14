@@ -1,0 +1,28 @@
+# Never publish source or derived patient-level data.
+data/
+results/
+*.csv
+*.xlsx
+*.xls
+*.parquet
+*.joblib
+*.pkl
+*.pickle
+*.npy
+*.npz
+
+# Local configuration and credentials.
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# Python and editor artifacts.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.idea/
+.vscode/
