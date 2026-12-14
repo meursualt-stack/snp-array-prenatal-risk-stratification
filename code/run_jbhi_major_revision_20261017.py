@@ -1,4 +1,4 @@
-"""R1 reports, fixed NIPT-only RF, and decision curves without altering frozen runs."""
+"""Classification, NIPT-only comparison, and decision curves on local fitted models."""
 
 import hashlib
 import json
@@ -119,10 +119,10 @@ def main():
         status="Revision analyses on an already inspected internal holdout",
         threshold="Each model's median of 2817 saved uncalibrated training OOF scores",
         reporting="Training mean fold AP reported separately from pooled OOF AP; no retrospective preregistration claim",
-        r2=dict(features=nipt, params=ABLATION_PARAMS, seed=42,
+        nipt_comparison=dict(features=nipt, params=ABLATION_PARAMS, seed=42,
                 calibration=False, tuning=False, comparison="SET4 minus NIPT-only RF",
                 subgroup="ind_nipt_general == 1 versus 0, not NIPT tested versus untested"),
-        r3=dict(action="Hypothetical priority counseling and review, not amniocentesis selection",
+        decision_curve=dict(action="Hypothetical priority counseling and review, not amniocentesis selection",
                 thresholds="0.01 to 0.60 inclusive, step 0.01; interpret 0.05 to 0.50",
                 predictions="Frozen calibrated RF and LR probabilities",
                 rule="Fixed binary ind_nipt_general action, not a calibrated probability",
@@ -171,13 +171,13 @@ def main():
             for metric, values in samples.items():
                 calibration.append(interval_row(name + "_" + label, metric,
                                                  {**point, **coeff}[metric], values))
-        print(f"R1 report completed: {name}, median={t:.16f}", flush=True)
+        print(f"Classification report completed: {name}, median={t:.16f}", flush=True)
     pd.DataFrame(classification).to_csv(OUT / "classification_ci.csv", index=False)
     pd.DataFrame(calibration).to_csv(OUT / "calibration_ci.csv", index=False)
     pd.concat(predictions).to_csv(OUT / "median_test_predictions.csv", index=False)
     (OUT / "thresholds.json").write_text(json.dumps(thresholds, indent=2), encoding="utf-8")
 
-    print("R2: fitting one fixed 5-feature NIPT-only RF", flush=True)
+    print("Fitting one fixed 5-feature NIPT-only RF", flush=True)
     model = pipeline(nipt, params=ABLATION_PARAMS)
     model.fit(xtr, ytr)
     nipt_scores = model.predict_proba(xte)[:, 1]
@@ -230,7 +230,7 @@ def main():
                    prevalence=float(y[mask].mean()), valid_bootstrap=len(vals))
         subgroup_rows.append(row)
     pd.DataFrame(subgroup_rows).to_csv(OUT / "nipt_subgroup_ap.csv", index=False)
-    summary["r2_differences"] = differences
+    summary["nipt_differences"] = differences
     print(pd.DataFrame(ranking).to_string(index=False), flush=True)
     print(pd.DataFrame(differences).to_string(index=False), flush=True)
 

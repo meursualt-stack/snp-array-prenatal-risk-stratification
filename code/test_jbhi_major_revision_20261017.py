@@ -11,10 +11,17 @@ from sklearn.metrics import confusion_matrix
 from run_jbhi_major_revision_20261017 import (
     FROZEN, OUT, digest, median_threshold, net_benefit, ranges,
 )
-from analysis_utils import ABLATION_PARAMS, GROUPS
+from analysis_utils import ABLATION_PARAMS, GROUPS, score
+from features import FEATURES, LOW_RISK_NIPT, OUTCOME_IN_REFERRAL
 
 
 class MethodTests(unittest.TestCase):
+    def test_feature_schema_and_exclusion_rule(self):
+        self.assertEqual(len(FEATURES), 26)
+        self.assertTrue(LOW_RISK_NIPT.search("NIPT低风险"))
+        self.assertTrue(OUTCOME_IN_REFERRAL.search("本次羊水穿刺结果异常"))
+        self.assertIsNone(OUTCOME_IN_REFERRAL.search("既往妊娠异常史"))
+
     def test_median_uses_scores_only(self):
         self.assertEqual(median_threshold([.6, .1, .4, .3, .9]), .4)
         self.assertEqual(median_threshold([.6, .4]), .5)
@@ -65,14 +72,15 @@ class ArtifactTests(unittest.TestCase):
             self.assertEqual(model["model"].get_params()[key], value)
 
     def test_unchanged_calibration_metrics(self):
-        old = pd.read_csv(FROZEN / "metrics_ci.csv").set_index(["model", "metric"])
         new = pd.read_csv(OUT / "calibration_ci.csv").set_index(["model", "metric"])
-        for a, b in [("RF", "RF_calibrated"), ("LR_26", "LR_26_calibrated"),
-                     ("RF_uncal", "RF_raw")]:
+        predictions = pd.read_csv(OUT / "median_test_predictions.csv")
+        for name in ["RF", "LR_26"]:
+            frame = predictions[predictions.model == name]
             for metric in ["brier", "ece"]:
-                np.testing.assert_allclose(old.loc[(a, metric), ["value", "low", "high"]],
-                                           new.loc[(b, metric), ["value", "low", "high"]],
-                                           atol=1e-12, rtol=0)
+                expected = score(frame.y_true, frame.probability, frame.raw,
+                                 frame.threshold.iloc[0])[metric]
+                self.assertAlmostEqual(new.loc[(name + "_calibrated", metric), "value"],
+                                       expected, places=12)
 
     def test_dca_against_confusion_matrix(self):
         dca = pd.read_csv(OUT / "dca.csv")

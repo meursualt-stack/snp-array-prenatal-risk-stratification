@@ -1,8 +1,9 @@
 # SNP-array prenatal risk stratification analysis code
 
-This repository contains the scripts used for the manuscript revision analyses:
-training-OOF median thresholds, classification and calibration summaries,
-NIPT-only comparisons, and decision-curve analysis.
+This repository contains the full runnable research pipeline: source-workbook
+cleaning, construction of 26 pretest features, model development, training-only
+out-of-fold (OOF) thresholds, calibration, held-out evaluation, ablation,
+NIPT-only comparisons, bootstrap intervals, and decision-curve analysis (DCA).
 
 The repository is code-only. It does not contain the patient-level source data,
 feature matrices, train/test predictions, fitted models, bootstrap indices, or
@@ -18,58 +19,53 @@ The source dataset is available from the public OSF project:
 The source workbook is not redistributed here. Follow the source project's
 access terms and the ethics/data-governance requirements applicable to your use.
 
-## Reproducing revision analyses
+## Run from the source workbook
 
-Use Python 3.12 and install the pinned dependencies:
+Use Python 3.12. Download the OSF workbook to a local directory, then install:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-The revision-analysis entry point reuses frozen model-development artifacts.
-Before running it, place the authorized artifacts in
-`results/jbi_revision_20261003/`:
-
-- `features.csv`
-- `patient_split.csv`
-- `test_predictions.csv`
-- `train_predictions.csv`
-- `bootstrap_indices.npy`
-- `selected_models.json`
-- `SET4.joblib`
-- `RF.joblib`
-- `LR_26.joblib`
-
-These files contain patient-level or fitted-model information and are
-intentionally excluded from this repository. They must not be committed or
-uploaded. The analysis writes derived outputs to
-`results/jbhi_major_revision_20261017/` and refuses to overwrite an existing
-output directory.
-
-Run from the repository root:
+Run from the repository root, substituting the local workbook path:
 
 ```bash
+python code/train.py --workbook "/path/to/Karyotyping-.xlsx"
 python code/run_jbhi_major_revision_20261017.py
 python code/render_jbhi_major_revision_20261017.py
-```
-
-The standalone method tests can be run without the excluded artifacts:
-
-```bash
 python -m unittest discover -s code -p "test_*.py" -v
 ```
 
-Artifact-dependent tests are skipped when the local analysis outputs are not
-present.
+The default reuses the documented, selected RF/LR hyperparameters; it *refits*
+all models and calibration from the workbook. To also repeat the original
+hyperparameter selection (30 randomized RF candidates, 30 TPE trials, and
+3-fold LR grids), run `python code/train.py --workbook "/path/to/Karyotyping-.xlsx" --search`
+instead as the **first** command. Search is computationally expensive.
+Both modes select each operational classification threshold as the median of
+training-only, uncalibrated 3-fold OOF scores. Calibration and DCA use
+calibrated probabilities instead. Paired confidence intervals use 2000 fixed
+patient-index bootstrap draws without refitting.
+
+Outputs are created only under ignored `results/` directories. The scripts
+refuse to overwrite prior runs. To repeat an analysis, use a clean working copy
+or move your own local output directory first. Do not publish the resulting
+features, split, predictions, fitted models, or other patient-level artifacts.
+
+The workbook contains 4026 records with valid identifiers and outcome labels.
+One referral explicitly describes the outcome of the current invasive test; a
+content-based exclusion rule removes that record before modeling, yielding
+4025 cases (892 abnormal reports). Its identifier and report text are not
+included here. The workbook-derived case order, outcomes, and all 26 feature
+columns were checked against the original locally saved analysis input.
 
 ## Scope and limitations
 
-The scripts document the revision analyses and their statistical calculations.
-They do not, by themselves, rebuild every frozen input artifact from the raw
-workbook. The raw-to-feature/model-development workflow and patient-level
-intermediate files are not part of this code-only release. Contact the
-corresponding author regarding access to any additional materials, subject to
-the applicable data-governance requirements.
+The model-development script recreates the local intermediate artifacts used by
+the evaluation script; it does not require private historical prediction files.
+The fixed-parameter default repeats the *selected-model* analysis, not the
+hyperparameter-search history. Exact numerical replication may depend on
+the pinned software versions and source-workbook revision. Source data are
+controlled by their original publisher, not by this repository's MIT license.
 
 The analyses are retrospective and internally evaluated. The code does not
 establish clinical utility, external validity, or readiness for clinical
