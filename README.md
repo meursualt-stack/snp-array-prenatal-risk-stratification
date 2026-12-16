@@ -11,10 +11,13 @@ analysis outputs.
 
 ## Data source
 
-The source dataset is available from the public OSF project:
+The source data file is available from the public OSF project:
 
 - Project page: https://osf.io/u4ztd/
-- Source workbook (`Karyotyping-.xlsx`): https://osf.io/download/zvw6k/
+- Source workbook: `Karyotyping and SNP-.xlsx`
+- Download: https://osf.io/download/cajh7/
+- Records: 4,057
+- SHA-256: 8603e8fb3b55682465f9071a2c153724bf6009aab9f75b506422a3ab6ef8d7ba
 
 The source workbook is not redistributed here. Follow the source project's
 access terms and the ethics/data-governance requirements applicable to your use.
@@ -30,7 +33,7 @@ python -m pip install -r requirements.txt
 Run from the repository root, substituting the local workbook path:
 
 ```bash
-python code/train.py --workbook "/path/to/Karyotyping-.xlsx"
+python code/train.py --workbook "/path/to/Karyotyping and SNP-.xlsx"
 python code/run_jbhi_major_revision_20261017.py
 python code/render_jbhi_major_revision_20261017.py
 python -m unittest discover -s code -p "test_*.py" -v
@@ -39,7 +42,7 @@ python -m unittest discover -s code -p "test_*.py" -v
 The default reuses the documented, selected RF/LR hyperparameters; it *refits*
 all models and calibration from the workbook. To also repeat the original
 hyperparameter selection (30 randomized RF candidates, 30 TPE trials, and
-3-fold LR grids), run `python code/train.py --workbook "/path/to/Karyotyping-.xlsx" --search`
+3-fold LR grids), run `python code/train.py --workbook "/path/to/Karyotyping and SNP-.xlsx" --search`
 instead as the **first** command. Search is computationally expensive.
 Both modes select each operational classification threshold as the median of
 training-only, uncalibrated 3-fold OOF scores. Calibration and DCA use
